@@ -106,6 +106,9 @@ type Props = {
         cash_count:number;
         total_discounts: number;
         discounted_count: number;
+        reservations_cash: number;
+        reservations_transfer: number;
+        reservations_movements: number;        
     };
     mechanicsReport: MechanicReportItem[];
     filters: {
@@ -328,16 +331,11 @@ export default function Index({
                         </p>
                     </div>
 
-                    <Link
-                        href="/sales/create"
-                        className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90"
-                    >
+                    <Link href="/sales/create" className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90">
                         <ShoppingCart className="size-4" />
                         Nueva Venta / POS
                     </Link>
                 </div>
-
-                
 
                 {/* Tarjetas resumen rápido separadas por Refacciones y Servicios */} 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -436,8 +434,53 @@ export default function Index({
                             Mano de obra y servicios
                         </div>
                     </div>
+                </div>
 
-
+                {/* Apartados / Pedidos (independientes de ventas) */}
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="rounded-xl border bg-card p-4 shadow-sm border-l-4 border-l-teal-500">
+                        <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
+                            <span>Apartados · Efectivo</span>
+                            <Landmark className="size-4 text-teal-500" />
+                        </div>
+                        <div className="mt-2 text-2xl font-bold text-teal-600 dark:text-teal-400">
+                            ${Number(summary.reservations_cash).toFixed(2)}
+                        </div>
+                        <div className="mt-1 text-[11px] text-muted-foreground">Abonos menos devoluciones</div>
+                    </div>
+                    <div className="rounded-xl border bg-card p-4 shadow-sm border-l-4 border-l-teal-500">
+                        <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
+                            <span>Apartados · Transferencia</span>
+                            <Landmark className="size-4 text-teal-500" />
+                        </div>
+                        <div className="mt-2 text-2xl font-bold text-teal-600 dark:text-teal-400">
+                            ${Number(summary.reservations_transfer).toFixed(2)}
+                        </div>
+                        <div className="mt-1 text-[11px] text-muted-foreground">Abonos menos devoluciones</div>
+                    </div>
+                    <div className="rounded-xl border bg-card p-4 shadow-sm border-l-4 border-l-teal-500">
+                        <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
+                            <span>Total Apartados</span>
+                            <DollarSign className="size-4 text-teal-500" />
+                        </div>
+                        <div className="mt-2 text-2xl font-bold text-foreground">
+                            ${(Number(summary.reservations_cash) + Number(summary.reservations_transfer)).toFixed(2)}
+                        </div>
+                        <div className="mt-1 text-[11px] text-muted-foreground">
+                            {summary.reservations_movements} movimientos ·{' '}
+                            <Link href="/reservations" className="text-primary hover:underline">ver apartados</Link>
+                        </div>
+                    </div>
+                    <div className="rounded-xl border bg-card p-4 shadow-sm border-l-4 border-l-green-600">
+                        <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
+                            <span>Efectivo en caja (ventas + apartados)</span>
+                            <DollarSign className="size-4 text-green-600" />
+                        </div>
+                        <div className="mt-2 text-2xl font-bold text-foreground">
+                            ${(Number(summary.total_cash) + Number(summary.reservations_cash)).toFixed(2)}
+                        </div>
+                        <div className="mt-1 text-[11px] text-muted-foreground">Lo que debe haber físicamente</div>
+                    </div>
                 </div>
 
                 {/* Reporte de Servicios por Mecánico */}

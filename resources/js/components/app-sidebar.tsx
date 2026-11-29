@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid, Bike, House, User, Notebook, FolderKey, ShoppingCart, Boxes, Split } from 'lucide-react';
+import { BookOpen, FolderGit2, LayoutGrid, Bike, House, User, Notebook, FolderKey, ShoppingCart, Boxes, Split, CalendarDays  } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -25,6 +25,7 @@ import users from '@/routes/users';
 import roles from '@/routes/roles';
 import permissionsRoutes from '@/routes/permissions';
 import type { NavItem } from '@/types';
+import reservations from '@/routes/reservations';
 
 const dashboardUrl = dashboard()
 const salesUrl = sales.index();
@@ -36,6 +37,7 @@ const productsUrl = products.index();
 const usersUrl = users.index();
 const rolesUrl = roles.index();
 const permissionsUrl = permissionsRoutes.index();
+const reservationsUrl = reservations.index();
 /*Código para permisos*/
 import { usePage } from '@inertiajs/react';
 import { can } from '@/lib/permissions';
@@ -55,6 +57,9 @@ export function AppSidebar() {
     ...(can(userPermissions, 'inventory.view')
         ? [{title: 'Inventario',href: inventoryUrl,icon: Boxes,}]
         : []),
+    ...(can(userPermissions, 'reservations.manage')
+        ? [{ title: 'Apartados', href: reservationsUrl, icon: CalendarDays }]
+        : []),        
 /*     ...(can(userPermissions, 'inventory-movements.view')
         ? [{title: 'Movimientos',href: '/inventory-movements',icon: Split,}]
         : []),  */  

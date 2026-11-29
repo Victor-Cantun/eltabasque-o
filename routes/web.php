@@ -8,12 +8,12 @@ use App\Http\Controllers\MechanicController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductImportController;
+use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
-
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/', function () {
@@ -26,7 +26,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         }
         abort(403, 'El usuario no tiene módulos disponibles.');
     })->name('home');
-
 
     // Dashboard
     Route::middleware(['permission:dashboard.view'])->group(function () {
@@ -61,6 +60,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('sales/{sale}/cancel', [SaleController::class, 'cancel'])
         ->middleware(['permission:sales.cancel'])
         ->name('sales.cancel');
+    // Reservaciones/Apartados
+    Route::middleware(['permission:reservations.manage'])->group(function () {
+        Route::get('reservations', [ReservationController::class, 'index'])->name('reservations.index');
+        Route::get('reservations/create', [ReservationController::class, 'create'])->name('reservations.create');
+        Route::post('reservations', [ReservationController::class, 'store'])->name('reservations.store');
+        Route::get('reservations/{reservation}', [ReservationController::class, 'show'])->name('reservations.show');
+        Route::post('reservations/{reservation}/payments', [ReservationController::class, 'addPayment'])->name('reservations.payments');
+        Route::post('reservations/{reservation}/refunds', [ReservationController::class, 'refund'])->name('reservations.refunds');
+        Route::patch('reservations/{reservation}/status', [ReservationController::class, 'updateStatus'])->name('reservations.status');
+        Route::post('reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])->name('reservations.cancel');
+    });
     // Inventario
     Route::middleware('permission:inventory.view')->group(function () {
         Route::get('inventory', [InventoryController::class, 'index'])
@@ -73,14 +83,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('inventory.update');
     // Exportar productos con bajo stock
     Route::get('inventory/export-pdf', [InventoryController::class, 'exportPdf'])
-    ->middleware('permission:inventory.export')
-    ->name('inventory.export-pdf');
+        ->middleware('permission:inventory.export')
+        ->name('inventory.export-pdf');
     Route::get('inventory/export', [InventoryController::class, 'export'])
         ->middleware('permission:inventory.export')
         ->name('inventory.export');
     Route::get('/inventory-movements/export-pdf', [InventoryMovementController::class, 'exportPdf'])
         ->middleware(['permission:inventory-movements.view'])
-        ->name('inventory-movements.export-pdf');        
+        ->name('inventory-movements.export-pdf');
     // Movimientos de inventario
     Route::get('/inventory-movements', [InventoryMovementController::class, 'index'])
         ->middleware(['permission:inventory-movements.view'])
@@ -132,7 +142,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('products.import');
     Route::post('products/import', [ProductImportController::class, 'store'])
         ->middleware('permission:products.import')
-        ->name('products.import.store');    
+        ->name('products.import.store');
     // Productos
     Route::resource('products', ProductController::class)
         ->middlewareFor('index', 'permission:products.view')
@@ -171,4 +181,3 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 require __DIR__.'/settings.php';
-

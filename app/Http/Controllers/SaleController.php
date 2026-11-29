@@ -8,9 +8,12 @@ use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Mechanic;
+use App\Models\Payment;
 use App\Models\PriceType;
 use App\Models\Product;
+use App\Models\ReservationPayment;
 use App\Models\Sale;
+use App\Models\SaleItem;
 use App\Models\SaleServiceItem;
 use App\Services\SaleService;
 use Carbon\Carbon;
@@ -20,8 +23,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
-use App\Models\Payment;
-use App\Models\SaleItem;
 
 class SaleController extends Controller
 {
@@ -97,7 +98,7 @@ class SaleController extends Controller
             ->keyBy('method');
 
         $transfers = $paymentsByMethod->get('transfer');
-        $cashs = $paymentsByMethod->get('cash');            
+        $cashs = $paymentsByMethod->get('cash');
 
         // Resumen de servicios por mecánico en el periodo filtrado
         $mechanicsReport = SaleServiceItem::query()
@@ -145,9 +146,25 @@ class SaleController extends Controller
             ->get(['id', 'name']);
 
         $discountedCount = (clone $baseQuery)
-        ->where('status', 'completed')
-        ->where('discount', '>', 0)
-        ->count();    
+            ->where('status', 'completed')
+            ->where('discount', '>', 0)
+            ->count();
+
+        // Apartados: abonos menos devoluciones, por método, según sucursal y rango de fechas
+        $reservationsByMethod = ReservationPayment::query()
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->when(! $isAdmin && ! empty($userBranchIds), fn ($q) => $q->whereIn('branch_id', $userBranchIds))
+            ->when($dateFrom, fn ($q) => $q->where('paid_at', '>=', Carbon::parse($dateFrom)->startOfDay()))
+            ->when($dateTo, fn ($q) => $q->where('paid_at', '<=', Carbon::parse($dateTo)->endOfDay()))
+            ->selectRaw("method,
+                COALESCE(SUM(CASE WHEN type = 'refund' THEN -amount ELSE amount END), 0) as total,
+                COUNT(*) as count")
+            ->groupBy('method')
+            ->get()
+            ->keyBy('method');
+
+        $resCash = $reservationsByMethod->get('cash');
+        $resTransfer = $reservationsByMethod->get('transfer');
 
         return Inertia::render('sales/index', [
             'sales' => $sales,
@@ -165,6 +182,10 @@ class SaleController extends Controller
                 'transfers_count' => (int) ($transfers?->count ?? 0),
                 'total_cash' => (float) ($cashs?->total ?? 0),
                 'cash_count' => (int) ($cashs?->count ?? 0),
+                // apartados
+                'reservations_cash' => (float) ($resCash?->total ?? 0),
+                'reservations_transfer' => (float) ($resTransfer?->total ?? 0),
+                'reservations_movements' => (int) (($resCash?->count ?? 0) + ($resTransfer?->count ?? 0)),
             ],
             'mechanicsReport' => $mechanicsReport,
             'filters' => [
@@ -237,10 +258,10 @@ class SaleController extends Controller
     public function searchProducts(Request $request): JsonResponse
     {
         $query = trim((string) $request->input('query', $request->input('search', '')));
-        //$categoryId = $request->input('category_id');
+        // $categoryId = $request->input('category_id');
 
         $products = Product::query()
-            //->where('active', true)
+            // ->where('active', true)
             /* ->when($query !== '', function ($queryBuilder) use ($query) {
                 $operator = $queryBuilder->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
                 $words = preg_split('/\s+/',$query, -1, PREG_SPLIT_NO_EMPTY);
@@ -255,13 +276,13 @@ class SaleController extends Controller
                     });
                 }
             }) */
-            //scrope search
+            // scrope search
             ->search($query)
             /* ->when($categoryId, function ($q, $categoryId) {
                 $q->where('category_id', $categoryId);
             }) */
             ->with([
-                //'category:id,name',
+                // 'category:id,name',
                 'prices.priceType:id,name,slug',
                 'inventories',
             ])
